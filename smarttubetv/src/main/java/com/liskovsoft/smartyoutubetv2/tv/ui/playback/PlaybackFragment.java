@@ -192,6 +192,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             ((ViewGroup) root).addView(mComments, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             // the Leanback controls never show; ours take their place
             root.post(() -> super.hideControlsOverlay(false));
+            // and neither does their dark background: the video is never darkened behind our controls
+            setBackgroundType(BG_NONE);
         }
 
         return root;
@@ -209,6 +211,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      * Update background depending what's shown: controls or suggestions
      */
     private void updatePlayerBackground() {
+        if (mRav != null) {
+            // RavTube: that background belongs to the Leanback controls, which never show. Setting it while our
+            // controls are up (e.g. when the suggestions refresh) left a dark gradient over the video that only
+            // went away by reopening the video: Leanback only fades it when its own controls hide.
+            return;
+        }
         if (isOverlayShown()) {
             setBackgroundResource(isSuggestionsShown() ? R.drawable.player_background_suggestions : R.drawable.player_background_controls);
         }

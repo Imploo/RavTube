@@ -37,23 +37,23 @@ import java.util.Set;
 import static com.liskovsoft.smartyoutubetv2.tv.ui.browse.rav.RavStyle.*;
 
 /**
- * RavTube comments: glass cards floating on the right, over the full-size video. No side panel, no smaller
+ * RavTube comments: dark glass cards with white text floating on the right, over the full-size video. No side panel, no smaller
  * video. Small Lexend Exa type and a wide card, so a long comment fits in one card.<br/>
  * ▲▼ moves between comments, OK opens the replies, holding OK likes, ◀ or Back closes (or leaves the replies).
  * Loading, paging, replies and likes go through the app's own {@link CommentsReceiver}.
  */
 public class RavCommentsOverlay extends FrameLayout {
     private static final int CARD_WIDTH = 320; // 20% narrower: more of the video stays visible
-    // light glass with dark grey text; the selected card is brighter and fully opaque, the others translucent
-    private static final int CARD_FILL = 0x85EEEDF3;
-    private static final int CARD_FILL_FOCUSED = 0xF7FBFBFD;
-    private static final int CARD_EDGE = 0x8CFFFFFF;
-    private static final int CARD_EDGE_FOCUSED = 0xFFFFFFFF;
-    private static final float CARD_ALPHA = 0.8f;
-    private static final int TEXT_STRONG = 0xFF0E0D14;
-    private static final int TEXT = 0xFF1A1922;
-    private static final int TEXT_SOFT = 0xFF45444F;
-    private static final int LIKED = 0xFFC2701E;
+    // dark glass with white text; the selected card is a solid dark grey, the others translucent
+    private static final int CARD_FILL = 0x8C121217;
+    private static final int CARD_FILL_FOCUSED = 0xF236363C;
+    private static final int CARD_EDGE = 0x26FFFFFF;
+    private static final int CARD_EDGE_FOCUSED = 0x4DFFFFFF;
+    private static final float CARD_ALPHA = 0.85f;
+    private static final int TEXT_STRONG = 0xFFFFFFFF;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int TEXT_SOFT = 0xB3FFFFFF;
+    private static final int LIKED = 0xFFF2A444;
     private static final int LOAD_MORE_AHEAD = 3;
 
     /** One list of comments: the video's comments, or the replies to one comment. */
@@ -90,7 +90,7 @@ public class RavCommentsOverlay extends FrameLayout {
         setVisibility(GONE);
         setClipChildren(false);
 
-        // a soft darkening on the right only, so the cards stay readable over bright video
+        // a soft darkening on the right only, so the white text stays readable over bright video
         mShade = new View(context);
         mShade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{0x00000000, 0x00000000, 0x26000000}));
@@ -134,8 +134,8 @@ public class RavCommentsOverlay extends FrameLayout {
         mHint = new TextView(context);
         font(mHint);
         mHint.setTextSize(8.5f);
-        mHint.setTextColor(0xFF2A2933);
-        mHint.setShadowLayer(dp(2), 0, 0, 0x66FFFFFF); // a faint light halo keeps it readable on darker video
+        mHint.setTextColor(0xE6FFFFFF);
+        mHint.setShadowLayer(dp(2), 0, 0, 0xB3000000); // a dark halo keeps it readable on bright video
         mHint.setText(context.getString(R.string.rav_comments_hint));
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-2, -2);
         hintLp.leftMargin = dp(12);
@@ -344,11 +344,11 @@ public class RavCommentsOverlay extends FrameLayout {
         card.setAlpha(CARD_ALPHA);
         card.setBackground(glass(CARD_FILL, dp(14), CARD_EDGE, false));
         if (Build.VERSION.SDK_INT >= 21) {
-            card.setElevation(dp(2)); // a soft shadow lifts the light card off bright video
+            card.setElevation(dp(2)); // a soft shadow lifts the card off the video
         }
 
         ImageView avatar = new ImageView(ctx);
-        avatar.setBackground(oval(0x1F000000));
+        avatar.setBackground(oval(0x26FFFFFF));
         card.addView(avatar, new LinearLayout.LayoutParams(dp(26), dp(26)));
         if (item.getAuthorPhoto() != null) {
             try {

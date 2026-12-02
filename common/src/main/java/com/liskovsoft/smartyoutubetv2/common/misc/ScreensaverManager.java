@@ -244,6 +244,7 @@ public class ScreensaverManager {
         // Disable dimming on certain circumstances
         if (show && mMode == MODE_SCREENSAVER &&
                 (       isPlaying() ||
+                        isPlayerShown() || // RavTube: a paused video is never darkened
                         isSigning() ||
                         getGeneralData().getScreensaverTimeoutMs() == GeneralData.SCREENSAVER_TIMEOUT_NEVER
                 )
@@ -304,6 +305,20 @@ public class ScreensaverManager {
 
         PlaybackView playbackView = PlaybackPresenter.instance(activity).getView();
         return playbackView != null && !playbackView.isEmbedMuted() && playbackView.isPlaying();
+    }
+
+    /**
+     * RavTube: the full-screen player is on top (not a muted preview card).
+     */
+    private boolean isPlayerShown() {
+        Activity activity = mActivity.get();
+
+        if (activity == null || getViewManager().getTopView() != PlaybackView.class) {
+            return false;
+        }
+
+        PlaybackView playbackView = PlaybackPresenter.instance(activity).getView();
+        return playbackView != null && !playbackView.isEmbed();
     }
 
     private long getPosition() {

@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -705,7 +706,9 @@ public class RavPlayerOverlay extends FrameLayout {
     /** Shows the play or pause mark in the middle for 2 s (also for play / pause from the media session). */
     public void showPlayState(boolean willPlay) {
         mPlayMarkIcon.setImageResource(willPlay ? R.drawable.rav_ic_play : R.drawable.rav_ic_pause);
-        mPlayMarkUntil = System.currentTimeMillis() + 2000;
+        // NOTE: the same clock as the Handler. With the wall clock the hide timer could fire a millisecond
+        // "early", find the mark still within its 2 s and leave it on screen for good.
+        mPlayMarkUntil = SystemClock.uptimeMillis() + 2000;
         mPlayMark.animate().cancel();
         mPlayMark.setAlpha(1f);
         mPlayMark.setScaleX(0.9f);
@@ -716,10 +719,13 @@ public class RavPlayerOverlay extends FrameLayout {
     }
 
     private long mPlayMarkUntil;
-    private final Runnable mHidePlayMark = () -> updatePlayMark();
+    private final Runnable mHidePlayMark = () -> {
+        mPlayMarkUntil = 0; // the 2 s are over, whatever the clocks say
+        updatePlayMark();
+    };
 
     private void updatePlayMark() {
-        if (System.currentTimeMillis() < mPlayMarkUntil) {
+        if (SystemClock.uptimeMillis() < mPlayMarkUntil) {
             return; // showing the play / pause state after a press
         }
         boolean playing = mHost.isPlaying();
