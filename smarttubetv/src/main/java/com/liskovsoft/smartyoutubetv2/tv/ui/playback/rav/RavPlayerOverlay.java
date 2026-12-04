@@ -79,6 +79,8 @@ public class RavPlayerOverlay extends FrameLayout {
         void openComments();
         void openChannel();
         void toggleSubtitles();
+        /** Long press on CC: the subtitle and audio language menu. */
+        void openSubtitleSettings();
         boolean isSubtitlesOn();
         /** @return the lowered resolution (e.g. 1080) while a slow connection keeps it down, else 0 */
         int getLoweredQualityHeight();
@@ -455,6 +457,9 @@ public class RavPlayerOverlay extends FrameLayout {
             boolean ours = mConsumedKeys.remove(code);
             if (ours && isOk(code) && mMode == MODE_UP_NEXT && !mOkLongHandled) {
                 openCard();
+            } else if (ours && isOk(code) && isOnCcButton() && !mOkLongHandled) {
+                mOkLongHandled = true;
+                pressButton(BTN_CC); // short press on CC: fires on release, a long press opens the menu instead
             }
             return ours;
         }
@@ -576,7 +581,17 @@ public class RavPlayerOverlay extends FrameLayout {
                     render();
                     return true;
             }
+            if (ok && mBtn == BTN_CC) {
+                if (first) {
+                    mOkLongHandled = false; // wait for release or a long press
+                } else if (!mOkLongHandled) {
+                    mOkLongHandled = true;
+                    mHost.openSubtitleSettings();
+                }
+                return true;
+            }
             if (ok && first) {
+                mOkLongHandled = true; // its release must not count as a press on CC (quality moves focus there)
                 pressButton(mBtn);
             }
             return ok;
@@ -615,6 +630,10 @@ public class RavPlayerOverlay extends FrameLayout {
             return true;
         }
         return false;
+    }
+
+    private boolean isOnCcButton() {
+        return mMode == MODE_CONTROLS && mFocus == FOCUS_BUTTONS && mBtn == BTN_CC;
     }
 
     private void openCard() {

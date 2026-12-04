@@ -233,6 +233,11 @@ public class PlayerUIController extends BasePlayerController {
             settingsPresenter.showDialog();
         }));
 
+        // audio language next to the subtitle language, e.g. to get the original audio back instead of an AI dub
+        OptionCategory audioLanguageCategory = AppDialogUtil.createAudioLanguageCategory(getContext(),
+                () -> getPlayer().restartEngine());
+        settingsPresenter.appendRadioCategory(audioLanguageCategory.title, audioLanguageCategory.options);
+
         settingsPresenter.appendSingleSwitch(AppDialogUtil.createSubtitleChannelOption(getContext()));
 
         OptionCategory stylesCategory = AppDialogUtil.createSubtitleStylesCategory(getContext());

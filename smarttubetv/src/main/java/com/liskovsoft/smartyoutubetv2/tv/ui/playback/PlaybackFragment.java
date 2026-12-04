@@ -1887,6 +1887,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
 
         @Override
+        public void openSubtitleSettings() {
+            mPlaybackPresenter.onButtonLongClicked(R.id.lb_control_closed_captioning, getButtonState(R.id.lb_control_closed_captioning));
+        }
+
+        @Override
         public boolean isSubtitlesOn() {
             return getButtonState(R.id.lb_control_closed_captioning) == ClosedCaptioningAction.INDEX_ON;
         }
