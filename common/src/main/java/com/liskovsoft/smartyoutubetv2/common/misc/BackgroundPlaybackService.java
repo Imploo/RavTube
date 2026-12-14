@@ -18,10 +18,13 @@ import com.liskovsoft.sharedutils.mylogger.Log;
  */
 public class BackgroundPlaybackService extends Service {
     private static final String TAG = BackgroundPlaybackService.class.getSimpleName();
+    /** RavTube: true while playback goes on in the background (the app must not close itself then). */
+    public static volatile boolean sRunning;
 
     @Override
     public void onCreate() {
         super.onCreate();
+        sRunning = true;
 
         if (Build.VERSION.SDK_INT >= 26) {
             String CHANNEL_ID = "my_channel_01";
@@ -37,6 +40,12 @@ public class BackgroundPlaybackService extends Service {
 
             startForeground(1, notification);
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        sRunning = false;
+        super.onDestroy();
     }
 
     @Nullable
