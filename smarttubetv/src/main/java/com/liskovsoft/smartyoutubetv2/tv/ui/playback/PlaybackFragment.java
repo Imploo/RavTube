@@ -432,6 +432,16 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private void destroyPlayerObjects() {
+        if (mPlayer != null) {
+            mPlayer.removeVideoListener(mAutoNudge);
+            mPlayer.removeListener(mAutoNudgeReset);
+        }
+        if (getView() != null) {
+            getView().removeCallbacks(mNudgeRunnable);
+        }
+        mNudgedWidth = 0;
+        mNudgedHeight = 0;
+        mAwaitFirstFrame = true;
         if (mQualityGuard != null) {
             if (mPlayer != null) {
                 mPlayer.removeListener(mQualityGuard);
@@ -548,6 +558,56 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             }
         });
         mPlayer.addListener(mQualityGuard);
+        mPlayer.addVideoListener(mAutoNudge);
+        mPlayer.addListener(mAutoNudgeReset);
+    }
+
+    /**
+     * RavTube: nudge the video surface by itself when a video starts and when its resolution changes, so the
+     * firmware never keeps showing it unscaled (see {@link #nudgeVideoSurface()}). The bug shows up while the
+     * video starts, so nudge twice: soon after the first frame and a little later.
+     */
+    private static final long[] AUTO_NUDGE_DELAYS_MS = {100, 2500};
+    private boolean mAwaitFirstFrame = true; // a seek also renders a "first frame": only the video's own one counts
+    private final com.google.android.exoplayer2.Player.EventListener mAutoNudgeReset = new com.google.android.exoplayer2.Player.EventListener() {
+        @Override
+        public void onTimelineChanged(com.google.android.exoplayer2.Timeline timeline, @Nullable Object manifest, int reason) {
+            if (reason != com.google.android.exoplayer2.Player.TIMELINE_CHANGE_REASON_DYNAMIC) {
+                mAwaitFirstFrame = true; // a new video
+            }
+        }
+    };
+    private int mNudgedWidth;
+    private int mNudgedHeight;
+    private final Runnable mNudgeRunnable = this::nudgeVideoSurface;
+    private final com.google.android.exoplayer2.video.VideoListener mAutoNudge = new com.google.android.exoplayer2.video.VideoListener() {
+        @Override
+        public void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+            if (width != mNudgedWidth || height != mNudgedHeight) {
+                mNudgedWidth = width;
+                mNudgedHeight = height;
+                scheduleAutoNudge();
+            }
+        }
+
+        @Override
+        public void onRenderedFirstFrame() {
+            if (mAwaitFirstFrame) {
+                mAwaitFirstFrame = false;
+                scheduleAutoNudge(); // the size may be known well before the first frame shows: nudge from here too
+            }
+        }
+    };
+
+    private void scheduleAutoNudge() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        view.removeCallbacks(mNudgeRunnable);
+        for (long delay : AUTO_NUDGE_DELAYS_MS) {
+            view.postDelayed(mNudgeRunnable, delay);
+        }
     }
 
     /** RavTube: any video preset makes the track selector pick again; RavBestTrack decides the track. */
@@ -1885,14 +1945,23 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      * 4K panel, while Android places it full screen. Any change of the video layer's geometry makes the
      * firmware scale it again, so shrink the surface by 2 px for a moment and put it back.
      */
+    private Runnable mNudgeRestore;
+
     private void nudgeVideoSurface() {
         View surface = getSurfaceView();
         if (surface == null || surface.getWidth() == 0 || surface.getHeight() < 4) {
             return;
         }
+        if (mNudgeRestore != null) {
+            return; // still nudged
+        }
         ViewGroup.LayoutParams original = surface.getLayoutParams();
+        mNudgeRestore = () -> {
+            mNudgeRestore = null;
+            surface.setLayoutParams(original);
+        };
         surface.setLayoutParams(new android.widget.FrameLayout.LayoutParams(surface.getWidth(), surface.getHeight() - 2, android.view.Gravity.CENTER));
-        surface.postDelayed(() -> surface.setLayoutParams(original), 300);
+        surface.postDelayed(mNudgeRestore, 300);
         Log.d(TAG, "RavTube: nudged the video surface to make the firmware scale it again");
     }
 
