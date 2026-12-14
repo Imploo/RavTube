@@ -1208,7 +1208,9 @@ public class RavPosterPanel extends RecyclerView {
                 }
                 title.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 title.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-                title.setMarqueeRepeatLimit(-1);
+                // twice, then it rests: while a title scrolls the whole menu redraws on every frame (Perfetto on the
+                // TV: 58 fps with nothing else happening)
+                title.setMarqueeRepeatLimit(2);
                 title.setHorizontalFadingEdgeEnabled(true);
                 title.setSelected(true);
             }
