@@ -877,6 +877,11 @@ public class RavPosterPanel extends RecyclerView {
         card.setClickable(true);
         card.setLongClickable(true);
         card.setAlpha(0.9f);
+        // Without this, a card that isn't fully opaque (all but the focused one) is drawn into its own offscreen
+        // layer on every frame: ~35 of them per frame on the TV (Perfetto: "alpha caused saveLayer 300x168"),
+        // which kept the GPU and RenderThread busy and the menus below 60 fps. Fading each part on its own
+        // looks the same here (the text over the poster lets 10% of the poster through, unnoticeable).
+        card.forceHasOverlappingRendering(false);
         card.setBackground(rect(TILE_BG, dp(8)));
         rounded(card, dp(8));
 
