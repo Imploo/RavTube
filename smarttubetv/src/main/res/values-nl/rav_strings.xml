@@ -10,4 +10,11 @@
     <string name="rav_replies">Antwoorden</string>
     <string name="rav_comments_hint">▲ ▼ scrollen  ·  OK antwoorden  ·  OK vasthouden liken  ·  ◀ sluiten</string>
     <string name="rav_quality_lowered">%1$dp vanwege trage verbinding  ·  OK probeert de beste weer</string>
+    <string name="rav_settings">Instellingen</string>
+    <string name="rav_settings_hint">▲ ▼ kiezen  ·  OK selecteren  ·  ◀ terug</string>
+    <string name="rav_fix_picture">Beeldformaat herstellen</string>
+    <string name="rav_fix_picture_desc">Als de video klein in het midden staat</string>
+    <string name="rav_subtitles_audio">Ondertiteling en audio</string>
+    <string name="rav_quality">Beeldkwaliteit</string>
+    <string name="rav_quality_auto">Automatisch (beste)</string>
 </resources>

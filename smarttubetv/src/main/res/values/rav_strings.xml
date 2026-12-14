@@ -10,4 +10,11 @@
     <string name="rav_replies">Replies</string>
     <string name="rav_comments_hint">▲ ▼ scroll  ·  OK replies  ·  hold OK like  ·  ◀ close</string>
     <string name="rav_quality_lowered">%1$dp because of a slow connection  ·  OK tries the best again</string>
+    <string name="rav_settings">Settings</string>
+    <string name="rav_settings_hint">▲ ▼ choose  ·  OK select  ·  ◀ back</string>
+    <string name="rav_fix_picture">Fix picture size</string>
+    <string name="rav_fix_picture_desc">When the video is small in the middle</string>
+    <string name="rav_subtitles_audio">Subtitles and audio</string>
+    <string name="rav_quality">Picture quality</string>
+    <string name="rav_quality_auto">Automatic (best)</string>
 </resources>

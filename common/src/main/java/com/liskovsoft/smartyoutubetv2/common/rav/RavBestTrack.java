@@ -10,6 +10,12 @@ import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorUtil;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
 /**
  * RavTube: always plays the best video stream the TV can handle, no choosing.
  *
@@ -23,6 +29,9 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack
  *
  * When playback keeps stalling, {@link #lowerQuality} caps the resolution one step below the current one
  * (see RavQualityGuard). The cap lasts 15 minutes, after that a new video tries the best again.
+ *
+ * The player settings can also set a maximum resolution by hand ({@link #setChosenHeight}); it lasts until
+ * it's set back to automatic or the app restarts.
  */
 public class RavBestTrack {
     private static final String TAG = RavBestTrack.class.getSimpleName();
@@ -33,6 +42,8 @@ public class RavBestTrack {
     private static long sCapSetAtMs;
     private static int sPickedHeight;
     private static int sBestHeight;
+    private static int sChosenHeight; // 0: automatic
+    private static final List<Integer> sHeights = new ArrayList<>();
 
     public interface Filter {
         boolean accept(MediaTrack track);
@@ -50,6 +61,8 @@ public class RavBestTrack {
         MediaTrack best = null;   // within the cap
         MediaTrack top = null;    // without the cap
         MediaTrack lowest = null; // when even the smallest track is above the cap
+        int maxHeight = sChosenHeight > 0 ? Math.min(sMaxHeight, sChosenHeight) : sMaxHeight;
+        Set<Integer> heights = new TreeSet<>(Collections.reverseOrder());
 
         for (MediaTrack[] group : groups) {
             if (group == null) {
@@ -62,13 +75,14 @@ public class RavBestTrack {
                 if (!hdrAllowed && isHdr(track)) {
                     continue;
                 }
+                heights.add(height(track));
                 if (top == null || better(track, top, hdrAllowed)) {
                     top = track;
                 }
                 if (lowest == null || height(track) < height(lowest)) {
                     lowest = track;
                 }
-                if (height(track) <= sMaxHeight && (best == null || better(track, best, hdrAllowed))) {
+                if (height(track) <= maxHeight && (best == null || better(track, best, hdrAllowed))) {
                     best = track;
                 }
             }
@@ -77,10 +91,12 @@ public class RavBestTrack {
         if (best == null) {
             best = lowest;
         }
+        sHeights.clear();
+        sHeights.addAll(heights);
         if (best != null) {
             sPickedHeight = height(best);
             sBestHeight = height(top);
-            Log.d(TAG, "Best video track: " + best.format + (sMaxHeight != Integer.MAX_VALUE ? " (capped at " + sMaxHeight + "p)" : ""));
+            Log.d(TAG, "Best video track: " + best.format + (maxHeight != Integer.MAX_VALUE ? " (capped at " + maxHeight + "p)" : ""));
         }
         return best;
     }
@@ -108,9 +124,25 @@ public class RavBestTrack {
         sCapSetAtMs = 0;
     }
 
+    /** @return the resolutions of the last video, highest first */
+    public static List<Integer> getHeights() {
+        return new ArrayList<>(sHeights);
+    }
+
+    /** @return the maximum resolution set in the player settings, 0 for automatic */
+    public static int getChosenHeight() {
+        return sChosenHeight;
+    }
+
+    /** @param height the maximum resolution, 0 for automatic (the best). Also lifts the slow-connection cap. */
+    public static void setChosenHeight(int height) {
+        sChosenHeight = Math.max(0, height);
+        resetCap();
+    }
+
     /** @return the resolution actually playing (e.g. 1080) when it's lower than the best available, else 0 */
     public static int getLoweredHeight() {
-        return sMaxHeight != Integer.MAX_VALUE && sPickedHeight > 0 && sPickedHeight < sBestHeight ? sPickedHeight : 0;
+        return sChosenHeight == 0 && sMaxHeight != Integer.MAX_VALUE && sPickedHeight > 0 && sPickedHeight < sBestHeight ? sPickedHeight : 0;
     }
 
     private static int height(MediaTrack track) {

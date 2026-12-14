@@ -102,6 +102,7 @@ import java.util.Map;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavPlayerOverlay;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavQualityGuard;
 import com.liskovsoft.smartyoutubetv2.common.rav.RavBestTrack;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorUtil;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ClosedCaptioningAction;
 
 public class PlaybackFragment extends SeekModePlaybackFragment implements PlaybackView, com.liskovsoft.smartyoutubetv2.common.app.views.CommentsOverlayView {
@@ -138,6 +139,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private RavQualityGuard mQualityGuard;
     /** RavTube comments: glass cards over the video instead of the dialog. */
     private com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavCommentsOverlay mComments;
+    private com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavSettingsOverlay mRavSettings;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -190,6 +192,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             ((ViewGroup) root).addView(mRav, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             mComments = new com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavCommentsOverlay(getContext());
             ((ViewGroup) root).addView(mComments, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            mRavSettings = new com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavSettingsOverlay(getContext(), new RavSettingsHost());
+            ((ViewGroup) root).addView(mRavSettings, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             // the Leanback controls never show; ours take their place
             root.post(() -> super.hideControlsOverlay(false));
             // and neither does their dark background: the video is never darkened behind our controls
@@ -1783,6 +1787,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (code == KeyEvent.KEYCODE_MEDIA_PLAY || code == KeyEvent.KEYCODE_MEDIA_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
             Log.d(TAG, "RavTube media key via activity: " + event);
         }
+        if (mRavSettings != null && !isInPIPMode() && mRavSettings.dispatchKey(event)) {
+            return true;
+        }
         if (mComments != null && !isInPIPMode() && mComments.dispatchKey(event)) {
             return true;
         }
@@ -1823,6 +1830,70 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
 
         mIsControlsShownPreviously = shown;
+    }
+
+    private final class RavSettingsHost implements com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavSettingsOverlay.Host {
+        @Override
+        public void fixPictureSize() {
+            nudgeVideoSurface();
+        }
+
+        @Override
+        public void openSubtitleSettings() {
+            mPlaybackPresenter.onButtonLongClicked(R.id.lb_control_closed_captioning, getButtonState(R.id.lb_control_closed_captioning));
+        }
+
+        @Override
+        public List<Integer> getQualityHeights() {
+            return RavBestTrack.getHeights();
+        }
+
+        @Override
+        public int getChosenQuality() {
+            return RavBestTrack.getChosenHeight();
+        }
+
+        @Override
+        public void chooseQuality(int height) {
+            if (height == RavBestTrack.getChosenHeight()) {
+                return;
+            }
+            RavBestTrack.setChosenHeight(height);
+            if (mQualityGuard != null) {
+                mQualityGuard.onReselect();
+            }
+            reselectRavVideo();
+            if (mRav != null) {
+                mRav.refreshQualityNotice();
+            }
+        }
+
+        @Override
+        public int getPlayingHeight() {
+            Format format = mPlayer != null ? mPlayer.getVideoFormat() : null;
+            return format != null ? TrackSelectorUtil.getRealHeight(format) : 0;
+        }
+
+        @Override
+        public void onShownChanged(boolean shown) {
+            // nothing: the video plays on under the panel
+        }
+    }
+
+    /**
+     * RavTube: the Philips / MediaTek firmware sometimes shows a 1080p video unscaled, small in the middle of the
+     * 4K panel, while Android places it full screen. Any change of the video layer's geometry makes the
+     * firmware scale it again, so shrink the surface by 2 px for a moment and put it back.
+     */
+    private void nudgeVideoSurface() {
+        View surface = getSurfaceView();
+        if (surface == null || surface.getWidth() == 0 || surface.getHeight() < 4) {
+            return;
+        }
+        ViewGroup.LayoutParams original = surface.getLayoutParams();
+        surface.setLayoutParams(new android.widget.FrameLayout.LayoutParams(surface.getWidth(), surface.getHeight() - 2, android.view.Gravity.CENTER));
+        surface.postDelayed(() -> surface.setLayoutParams(original), 300);
+        Log.d(TAG, "RavTube: nudged the video surface to make the firmware scale it again");
     }
 
     private final class RavHost implements RavPlayerOverlay.Host {
@@ -1890,6 +1961,16 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         @Override
         public void openSubtitleSettings() {
             mPlaybackPresenter.onButtonLongClicked(R.id.lb_control_closed_captioning, getButtonState(R.id.lb_control_closed_captioning));
+        }
+
+        @Override
+        public void openSettings() {
+            if (mRavSettings != null) {
+                if (mRav != null) {
+                    mRav.hide();
+                }
+                mRavSettings.open();
+            }
         }
 
         @Override

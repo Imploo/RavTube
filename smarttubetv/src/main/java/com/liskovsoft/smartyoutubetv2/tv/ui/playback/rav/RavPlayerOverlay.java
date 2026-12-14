@@ -62,7 +62,8 @@ public class RavPlayerOverlay extends FrameLayout {
     private static final int BTN_COMMENTS = 2;
     private static final int BTN_CHANNEL = 3;
     private static final int BTN_CC = 4;
-    private static final int BTN_QUALITY = 5; // only visible while the quality is lowered
+    private static final int BTN_SETTINGS = 5;
+    private static final int BTN_QUALITY = 6; // only visible while the quality is lowered
     private static final int WARNING_YELLOW = 0xFFFFC83D;
     private static final float SCRIM_MAX = 0.96f;
 
@@ -81,6 +82,8 @@ public class RavPlayerOverlay extends FrameLayout {
         void toggleSubtitles();
         /** Long press on CC: the subtitle and audio language menu. */
         void openSubtitleSettings();
+        /** The settings panel (cog next to CC). */
+        void openSettings();
         boolean isSubtitlesOn();
         /** @return the lowered resolution (e.g. 1080) while a slow connection keeps it down, else 0 */
         int getLoweredQualityHeight();
@@ -251,6 +254,7 @@ public class RavPlayerOverlay extends FrameLayout {
         mChannelAvatar = channel.icon;
         addButton(buttons, channel, dp(10));
         addButton(buttons, new PillButton(context, R.drawable.rav_ic_cc, context.getString(R.string.rav_subtitles)), dp(10));
+        addButton(buttons, new PillButton(context, R.drawable.rav_ic_settings, context.getString(R.string.rav_settings)), dp(10));
         PillButton quality = new PillButton(context, R.drawable.rav_ic_warning, "");
         quality.setIdleInk(WARNING_YELLOW);
         quality.setVisibility(View.GONE);
@@ -662,6 +666,9 @@ public class RavPlayerOverlay extends FrameLayout {
             case BTN_CC:
                 mHost.toggleSubtitles();
                 mHandler.postDelayed(this::render, 300);
+                break;
+            case BTN_SETTINGS:
+                mHost.openSettings();
                 break;
             case BTN_QUALITY:
                 mHost.retryBestQuality();
