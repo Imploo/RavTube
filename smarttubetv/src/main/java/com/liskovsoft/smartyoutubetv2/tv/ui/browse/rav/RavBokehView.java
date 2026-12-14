@@ -16,9 +16,15 @@ import java.util.Random;
 
 /**
  * Soft drifting bokeh balls over a dark gradient (port of RavLauncher's BokehView).
- * ~20 fps, no blur, pre-built shaders. Paused while the fragment is stopped.
+ * 5 fps, no blur, pre-built shaders. Paused while the fragment is stopped.
+ * Slow on purpose, the same as the launcher: an eighth of the old drift at a quarter of the old frame rate, so a ball
+ * moves at most ~0.35 dp a frame (no visible steps) and the screen redraws 4x less.
  */
 public class RavBokehView extends View {
+    /** 5 frames a second. */
+    private static final long FRAME_MS = 200;
+    /** An eighth of the original drift (which ran at 20 fps). */
+    private static final float SPEED = 0.125f;
     private static final int[] PALETTE = {
             0xFFFFB46B, // amber
             0xFFFF7A9C, // rose
@@ -69,7 +75,7 @@ public class RavBokehView extends View {
             paint.setShader(new RadialGradient(0, 0, r,
                     new int[]{withAlpha(color, a), withAlpha(color, a * 0.85f), withAlpha(color, a * 0.45f), Color.TRANSPARENT},
                     new float[]{0f, 0.7f, 0.9f, 1f}, Shader.TileMode.CLAMP));
-            float speed = (4 + rnd.nextFloat() * 10) * d; // px per second
+            float speed = (4 + rnd.nextFloat() * 10) * d * SPEED; // px per second; same spread as before, slower
             float angle = rnd.nextFloat() * 6.283f;
             mBalls.add(new Ball(rnd.nextFloat() * w, rnd.nextFloat() * h, r,
                     (float) Math.cos(angle) * speed, (float) Math.sin(angle) * speed, paint));
@@ -102,7 +108,7 @@ public class RavBokehView extends View {
             canvas.restore();
         }
         if (mRunning) {
-            postInvalidateDelayed(50);
+            postInvalidateDelayed(FRAME_MS);
         }
     }
 }
