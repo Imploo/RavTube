@@ -17,4 +17,6 @@
     <string name="rav_subtitles_audio">Subtitles and audio</string>
     <string name="rav_quality">Picture quality</string>
     <string name="rav_quality_auto">Automatic (best)</string>
+    <string name="rav_audio_quality">Sound quality</string>
+    <string name="rav_audio_drc">stable volume</string>
 </resources>

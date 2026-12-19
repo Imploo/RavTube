@@ -6,6 +6,7 @@ import android.text.TextUtils;
 import android.util.Pair;
 
 import com.google.android.exoplayer2.Format;
+import com.liskovsoft.smartyoutubetv2.common.rav.RavBestAudio;
 import com.liskovsoft.smartyoutubetv2.common.rav.RavBestTrack;
 import com.google.android.exoplayer2.source.TrackGroup;
 import com.google.android.exoplayer2.source.TrackGroupArray;
@@ -423,6 +424,15 @@ public class TrackSelectorManager implements TrackSelectorCallback {
     }
 
     /**
+     * RavTube: picks the track for the renderer again (e.g. after a quality choice), with the same saved preferences.
+     */
+    public void reselectTrack(int rendererIndex) {
+        if (rendererIndex >= 0 && rendererIndex < mSelectedTracks.length) {
+            selectTrack(mSelectedTracks[rendererIndex]);
+        }
+    }
+
+    /**
      *  Video/audio tracks should be selected at this point.<br/>
      *  Reselect if not done yet.
      */
@@ -474,6 +484,14 @@ public class TrackSelectorManager implements TrackSelectorCallback {
         // RavTube: always the best video stream the TV can handle (see RavBestTrack)
         if (originTrack instanceof VideoTrack && originTrack.format != null) {
             MediaTrack best = RavBestTrack.pick(mContext, renderer.mediaTracks, track -> !hasPlaybackGlitch(track));
+            if (best != null) {
+                return best;
+            }
+        }
+
+        // RavTube: always the best audio stream in the chosen language (see RavBestAudio)
+        if (originTrack instanceof AudioTrack && originTrack.format != null) {
+            MediaTrack best = RavBestAudio.pick(filterByLanguage(renderer.mediaTracks, originTrack), track -> !hasPlaybackGlitch(track));
             if (best != null) {
                 return best;
             }

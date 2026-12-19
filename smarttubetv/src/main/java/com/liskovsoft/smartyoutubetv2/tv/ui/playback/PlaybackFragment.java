@@ -101,6 +101,7 @@ import java.util.Map;
  */
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavPlayerOverlay;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.rav.RavQualityGuard;
+import com.liskovsoft.smartyoutubetv2.common.rav.RavBestAudio;
 import com.liskovsoft.smartyoutubetv2.common.rav.RavBestTrack;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorUtil;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.actions.ClosedCaptioningAction;
@@ -1932,6 +1933,32 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         public int getPlayingHeight() {
             Format format = mPlayer != null ? mPlayer.getVideoFormat() : null;
             return format != null ? TrackSelectorUtil.getRealHeight(format) : 0;
+        }
+
+        @Override
+        public List<RavBestAudio.Option> getAudioOptions() {
+            return RavBestAudio.getOptions();
+        }
+
+        @Override
+        public String getChosenAudio() {
+            return RavBestAudio.getChosen();
+        }
+
+        @Override
+        public void chooseAudio(String key) {
+            if (key == null ? RavBestAudio.getChosen() == null : key.equals(RavBestAudio.getChosen())) {
+                return;
+            }
+            RavBestAudio.setChosen(key);
+            if (mExoPlayerController != null) {
+                mExoPlayerController.reselectAudio();
+            }
+        }
+
+        @Override
+        public RavBestAudio.Option getPlayingAudio() {
+            return RavBestAudio.describe(mPlayer != null ? mPlayer.getAudioFormat() : null);
         }
 
         @Override

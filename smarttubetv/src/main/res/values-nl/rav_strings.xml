@@ -17,4 +17,6 @@
     <string name="rav_subtitles_audio">Ondertiteling en audio</string>
     <string name="rav_quality">Beeldkwaliteit</string>
     <string name="rav_quality_auto">Automatisch (beste)</string>
+    <string name="rav_audio_quality">Geluidskwaliteit</string>
+    <string name="rav_audio_drc">stabiel volume</string>
 </resources>

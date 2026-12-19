@@ -292,6 +292,11 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
     }
 
+    /** RavTube: picks the audio track again (RavBestAudio decides which one). */
+    public void reselectAudio() {
+        mTrackSelectorManager.reselectTrack(TrackSelectorManager.RENDERER_INDEX_AUDIO);
+    }
+
     public FormatItem getVideoFormat() {
         return getSelectedFormat(TrackSelectorManager.RENDERER_INDEX_VIDEO);
     }

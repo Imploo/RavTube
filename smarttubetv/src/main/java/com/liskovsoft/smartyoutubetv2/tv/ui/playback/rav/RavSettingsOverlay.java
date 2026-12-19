@@ -12,6 +12,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.liskovsoft.smartyoutubetv2.common.rav.RavBestAudio;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.rav.RavStyle;
 
@@ -24,7 +25,7 @@ import static com.liskovsoft.smartyoutubetv2.tv.ui.browse.rav.RavStyle.*;
 
 /**
  * RavTube player settings: a panel that slides in from the right, over the full-size video.<br/>
- * Main page: fix the picture size, the subtitle and audio menu, picture quality (a page of its own).<br/>
+ * Main page: fix the picture size, the subtitle and audio menu, picture quality and sound quality (pages of their own).<br/>
  * ▲▼ moves, OK or ▶ chooses, ◀ or Back goes back (or closes).
  */
 public class RavSettingsOverlay extends FrameLayout {
@@ -39,10 +40,12 @@ public class RavSettingsOverlay extends FrameLayout {
 
     private static final int PAGE_MAIN = 0;
     private static final int PAGE_QUALITY = 1;
+    private static final int PAGE_AUDIO = 2;
 
     private static final int ITEM_FIX_PICTURE = 0;
     private static final int ITEM_SUBTITLES = 1;
     private static final int ITEM_QUALITY = 2;
+    private static final int ITEM_AUDIO = 3;
 
     /** What the panel needs from the player. Implemented by PlaybackFragment. */
     public interface Host {
@@ -58,6 +61,14 @@ public class RavSettingsOverlay extends FrameLayout {
         void chooseQuality(int height);
         /** @return the resolution playing now, 0 when unknown */
         int getPlayingHeight();
+        /** @return the kinds of audio stream of the current video, best first */
+        List<RavBestAudio.Option> getAudioOptions();
+        /** @return the key of the chosen kind of audio stream, null for automatic (the best) */
+        String getChosenAudio();
+        /** @param key an {@link RavBestAudio.Option#key}, null for automatic (the best) */
+        void chooseAudio(String key);
+        /** @return the audio stream playing now, null when unknown */
+        RavBestAudio.Option getPlayingAudio();
         void onShownChanged(boolean shown);
     }
 
@@ -82,6 +93,7 @@ public class RavSettingsOverlay extends FrameLayout {
     private final LinearLayout mList;
     private final List<Row> mRows = new ArrayList<>();
     private final List<Integer> mQualityHeights = new ArrayList<>(); // PAGE_QUALITY rows: 0 = auto, then heights
+    private final List<String> mAudioKeys = new ArrayList<>(); // PAGE_AUDIO rows: null = auto, then kinds
     private int mPage = PAGE_MAIN;
     private int mFocus;
     private int mMainFocus;
@@ -175,6 +187,26 @@ public class RavSettingsOverlay extends FrameLayout {
             mRows.add(new Row(ctx.getString(R.string.rav_fix_picture), ctx.getString(R.string.rav_fix_picture_desc), false, false));
             mRows.add(new Row(ctx.getString(R.string.rav_subtitles_audio), null, false, true));
             mRows.add(new Row(ctx.getString(R.string.rav_quality), qualityValue(), false, true));
+            mRows.add(new Row(ctx.getString(R.string.rav_audio_quality), audioValue(), false, true));
+        } else if (mPage == PAGE_AUDIO) {
+            mTitle.setText(ctx.getString(R.string.rav_audio_quality));
+            String chosen = mHost.getChosenAudio();
+            mAudioKeys.clear();
+            mAudioKeys.add(null);
+            RavBestAudio.Option playing = mHost.getPlayingAudio();
+            mRows.add(new Row(ctx.getString(R.string.rav_quality_auto),
+                    chosen == null && playing != null ? audioLabel(playing) : null, chosen == null, false));
+            boolean chosenOffered = false;
+            for (RavBestAudio.Option option : mHost.getAudioOptions()) {
+                mAudioKeys.add(option.key);
+                chosenOffered |= option.key.equals(chosen);
+                mRows.add(new Row(audioLabel(option), null, option.key.equals(chosen), false));
+            }
+            if (chosen != null && !chosenOffered) {
+                // chosen earlier, not offered by this video (the automatic choice plays): keep it visible
+                mAudioKeys.add(chosen);
+                mRows.add(new Row(audioKeyLabel(chosen), null, true, false));
+            }
         } else {
             mTitle.setText(ctx.getString(R.string.rav_quality));
             int chosen = mHost.getChosenQuality();
@@ -206,6 +238,56 @@ public class RavSettingsOverlay extends FrameLayout {
         int playing = mHost.getPlayingHeight();
         String auto = getContext().getString(R.string.rav_quality_auto);
         return playing > 0 ? auto + "  ·  " + playing + "p" : auto;
+    }
+
+    private String audioValue() {
+        String auto = getContext().getString(R.string.rav_quality_auto);
+        String chosen = mHost.getChosenAudio();
+        RavBestAudio.Option playing = mHost.getPlayingAudio();
+        if (chosen == null) {
+            return playing != null ? auto + "  ·  " + audioLabel(playing) : auto;
+        }
+        return playing != null ? audioLabel(playing) : audioKeyLabel(chosen);
+    }
+
+    /** e.g. "Opus  ·  160 kbps", "Dolby Digital 5.1  ·  384 kbps", "AAC  ·  128 kbps  ·  stable volume" */
+    private String audioLabel(RavBestAudio.Option option) {
+        StringBuilder label = new StringBuilder(codecName(option.codec));
+        if (option.surround) {
+            label.append(" 5.1");
+        }
+        if (option.bitrate > 0) {
+            label.append("  ·  ").append(Math.round(option.bitrate / 1000f)).append(" kbps");
+        }
+        if (option.drc) {
+            label.append("  ·  ").append(getContext().getString(R.string.rav_audio_drc));
+        }
+        return label.toString();
+    }
+
+    /** A label from a key alone (codec|5.1|drc), for a choice the current video doesn't offer. */
+    private String audioKeyLabel(String key) {
+        String[] parts = key.split("\\|");
+        StringBuilder label = new StringBuilder(codecName(parts[0]));
+        for (int i = 1; i < parts.length; i++) {
+            label.append("drc".equals(parts[i]) ? "  ·  " + getContext().getString(R.string.rav_audio_drc) : " " + parts[i]);
+        }
+        return label.toString();
+    }
+
+    private static String codecName(String codec) {
+        switch (codec) {
+            case RavBestAudio.CODEC_OPUS:
+                return "Opus";
+            case RavBestAudio.CODEC_AAC:
+                return "AAC";
+            case RavBestAudio.CODEC_AC3:
+                return "Dolby Digital";
+            case RavBestAudio.CODEC_EAC3:
+                return "Dolby Digital Plus";
+            default:
+                return codec.toUpperCase();
+        }
     }
 
     private void render() {
@@ -333,7 +415,7 @@ public class RavSettingsOverlay extends FrameLayout {
     }
 
     private void back() {
-        if (mPage == PAGE_QUALITY) {
+        if (mPage != PAGE_MAIN) {
             mPage = PAGE_MAIN;
             mFocus = mMainFocus;
             build();
@@ -359,6 +441,18 @@ public class RavSettingsOverlay extends FrameLayout {
                     mFocus = Math.max(0, qualityIndexOf(mHost.getChosenQuality()));
                     build();
                     break;
+                case ITEM_AUDIO:
+                    mMainFocus = mFocus;
+                    mPage = PAGE_AUDIO;
+                    build(); // fills mAudioKeys
+                    mFocus = Math.max(0, mAudioKeys.indexOf(mHost.getChosenAudio()));
+                    render();
+                    break;
+            }
+        } else if (mPage == PAGE_AUDIO) {
+            if (mFocus < mAudioKeys.size()) {
+                mHost.chooseAudio(mAudioKeys.get(mFocus));
+                close();
             }
         } else if (mFocus < mQualityHeights.size()) {
             mHost.chooseQuality(mQualityHeights.get(mFocus));
