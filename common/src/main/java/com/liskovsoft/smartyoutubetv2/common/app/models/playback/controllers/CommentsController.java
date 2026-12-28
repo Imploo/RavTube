@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.Pair;
 
 import com.liskovsoft.mediaserviceinterfaces.data.CommentGroup;
@@ -11,6 +12,7 @@ import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsReceiver;
 import com.liskovsoft.smartyoutubetv2.common.app.views.CommentsOverlayView;
@@ -25,6 +27,7 @@ public class CommentsController extends BasePlayerController {
     private Disposable mCommentsAction;
     private String mLiveChatKey;
     private String mCommentsKey;
+    private String mCommentCount;
     private String mTitle;
     private Pair<String, Backup> mBackup;
 
@@ -41,6 +44,7 @@ public class CommentsController extends BasePlayerController {
     public void onMetadata(MediaItemMetadata metadata) {
         mLiveChatKey = metadata != null && metadata.getLiveChatKey() != null ? metadata.getLiveChatKey() : null;
         mCommentsKey = metadata != null && metadata.getCommentsKey() != null ? metadata.getCommentsKey() : null;
+        mCommentCount = metadata != null ? metadata.getCommentCount() : null;
         mTitle = metadata != null ? metadata.getTitle() : null;
         if (mBackup != null && !Helpers.equals(mBackup.first, mCommentsKey)) {
             mBackup = null;
@@ -170,13 +174,18 @@ public class CommentsController extends BasePlayerController {
                 );
     }
 
-    private void showDialog(CommentsReceiver receiver, String title) {
+    private void showDialog(CommentsReceiver receiver, CharSequence title) {
         if (getPlayer() instanceof CommentsOverlayView
                 && ((CommentsOverlayView) getPlayer()).showCommentsOverlay(receiver, title)) {
             return;
         }
 
         AppDialogPresenter appDialogPresenter = getAppDialogPresenter();
+
+        if (mCommentCount != null) {
+            title = TextUtils.concat(mCommentCount.replace(" ", Helpers.NON_BREAKING_SPACE),
+                    Helpers.NON_BREAKING_SPACE, Helpers.SPEECH_BALLOON, " ", Video.TERTIARY_TEXT_DELIM, " ", title);
+        }
 
         appDialogPresenter.appendCommentsCategory(title, UiOptionItem.from(title, receiver));
         //appDialogPresenter.enableTransparent(true);

@@ -176,7 +176,7 @@ public class RavCommentsOverlay extends FrameLayout {
     // ------------------------------------------------------------------ pages
 
     /** Opens the comments, or pushes the replies on top when already open. */
-    public void open(CommentsReceiver receiver, String title) {
+    public void open(CommentsReceiver receiver, CharSequence title) {
         boolean wasShown = isShown2();
         Page page = new Page(receiver, mStack.isEmpty() ? getContext().getString(R.string.rav_comments)
                 : getContext().getString(R.string.rav_replies));

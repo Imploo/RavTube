@@ -7,5 +7,5 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.CommentsRece
  */
 public interface CommentsOverlayView {
     /** @return true when the view shows the comments; false falls back to the dialog */
-    boolean showCommentsOverlay(CommentsReceiver receiver, String title);
+    boolean showCommentsOverlay(CommentsReceiver receiver, CharSequence title);
 }
