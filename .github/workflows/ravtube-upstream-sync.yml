@@ -27,6 +27,8 @@ jobs:
       merged: ${{ steps.merge.outputs.merged }}
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Without this gh prefers the 'upstream' remote and targets yuliskov/SmartTube
+      GH_REPO: ${{ github.repository }}
 
     steps:
       - name: Checkout
